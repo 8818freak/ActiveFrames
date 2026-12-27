@@ -157,8 +157,13 @@ public class FramesWidget extends AppWidgetProvider {
             svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
             root.setRemoteAdapter(R.id.grid, svc);
             root.setEmptyView(R.id.grid, R.id.empty);
-            Intent click = new Intent(ctx, FramesWidget.class).setAction(ACTION_LAUNCH);
-            PendingIntent tmpl = PendingIntent.getBroadcast(ctx, 0, click,
+            // Klick-Vorlage als ACTIVITY statt Broadcast (Hintergrund-Starts aus
+            // Receivern sind auf neuem Android gesperrt, siehe TileLaunchActivity).
+            // Click template as an ACTIVITY instead of a broadcast (background
+            // launches from receivers are blocked on new Android, see TileLaunchActivity).
+            Intent click = new Intent(ctx, TileLaunchActivity.class).setAction(ACTION_LAUNCH)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            PendingIntent tmpl = PendingIntent.getActivity(ctx, 0, click,
                     PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             root.setPendingIntentTemplate(R.id.grid, tmpl);
             mgr.updateAppWidget(id, root);
@@ -251,6 +256,16 @@ public class FramesWidget extends AppWidgetProvider {
                 .putExtra(EXTRA_PKG, pkg);
         if (dismiss) i.putExtra(EXTRA_DISMISS, true);
         int rc = ((dismiss ? "d" : "o") + pkg).hashCode();
+        if (!dismiss) {
+            // Oeffnen: direkt eine Activity (kein Broadcast-Trampolin mehr), sonst
+            // blockiert neueres Android den Start der Ziel-App aus dem Hintergrund.
+            // Open: an activity directly (no broadcast trampoline any more),
+            // otherwise newer Android blocks starting the target app from the background.
+            i.setClass(ctx, TileLaunchActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            return PendingIntent.getActivity(ctx, rc, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
         return PendingIntent.getBroadcast(ctx, rc, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }

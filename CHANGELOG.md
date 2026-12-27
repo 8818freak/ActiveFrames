@@ -5,6 +5,13 @@ eigenständige Nachbildung von BlackBerry OS10s „Active Frames": Kacheln der
 zuletzt benutzten Apps auf dem Startbildschirm, mit dem Inhalt der letzten
 Benachrichtigung und rotem Stern bei Neuem.
 
+## 0.33.2
+- Behoben: **Ein Tipp auf eine Kachel öffnet das Programm wieder.** Seit einem
+  Android-Update (neuere Android-Versionen sperren das Starten von Programmen
+  aus dem Hintergrund) passierte beim Antippen nichts mehr. Der Kachel-Tipp
+  startet jetzt über eine unsichtbare Zwischen-Activity im Vordergrund statt
+  über eine Hintergrund-Nachricht.
+
 ## 0.33.1
 - Verbessert: Die Benachrichtigung bei einer fehlenden Berechtigung ist jetzt
   zweisprachig (Deutsch/Englisch, folgt der Systemsprache).
