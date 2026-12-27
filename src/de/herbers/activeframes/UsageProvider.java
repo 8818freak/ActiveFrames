@@ -40,17 +40,34 @@ final class UsageProvider {
             long begin = end - 7L * 24 * 60 * 60 * 1000;
             UsageEvents events = usm.queryEvents(begin, end);
             // Letzten Vordergrund-Zeitpunkt je Paket sammeln.
+            // DE: Nur ECHTE Nutzung zaehlt. Manche Apps blitzen ohne Zutun kurz im
+            // Vordergrund auf (z.B. die Clicks-Tastatur-Begleit-App bei jedem
+            // USB-Neuverbinden der Huelle: Activity < 1 s sichtbar). Solche
+            // Aufblitzer sprangen sonst alle paar Minuten nach vorne und schoben
+            // die Kacheln hin und her. Ein Vordergrund-Ereignis gilt daher erst,
+            // wenn die Activity mindestens MIN_VISIBLE_MS sichtbar war (oder noch ist).
+            // EN: Only REAL use counts. Some apps flash briefly into the foreground
+            // on their own (e.g. the Clicks keyboard companion app on every USB
+            // reconnect of the case: activity visible < 1 s). Such flashes jumped
+            // to the front every few minutes and shuffled the tiles. A foreground
+            // event therefore only counts once the activity was visible for at
+            // least MIN_VISIBLE_MS (or still is).
             Map<String, Long> lastFg = new LinkedHashMap<>();
+            Map<String, Long> resumedAt = new LinkedHashMap<>(); // vorlaeufig / tentative
             UsageEvents.Event e = new UsageEvents.Event();
             while (events.hasNextEvent()) {
                 events.getNextEvent(e);
                 int t = e.getEventType();
+                String pkg = e.getPackageName();
                 if (t == UsageEvents.Event.ACTIVITY_RESUMED || t == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                    String pkg = e.getPackageName();
-                    Long prev = lastFg.get(pkg);
-                    if (prev == null || e.getTimeStamp() > prev) lastFg.put(pkg, e.getTimeStamp());
+                    if (!resumedAt.containsKey(pkg)) resumedAt.put(pkg, e.getTimeStamp());
+                } else if (t == UsageEvents.Event.ACTIVITY_PAUSED || t == UsageEvents.Event.MOVE_TO_BACKGROUND) {
+                    Long r = resumedAt.remove(pkg);
+                    if (r != null && e.getTimeStamp() - r >= MIN_VISIBLE_MS) confirm(lastFg, pkg, r);
                 }
             }
+            // Noch sichtbare Apps zaehlen ebenfalls / still-visible apps count too
+            for (Map.Entry<String, Long> r : resumedAt.entrySet()) confirm(lastFg, r.getKey(), r.getValue());
             // Nach Zeit absteigend sortieren.
             List<Map.Entry<String, Long>> entries = new ArrayList<>(lastFg.entrySet());
             entries.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
@@ -68,6 +85,15 @@ final class UsageProvider {
             }
         } catch (Throwable ignored) {}
         return out;
+    }
+
+    /** Mindest-Sichtdauer, ab der ein Vordergrund-Ereignis als Nutzung zaehlt.
+     *  Minimum visible time for a foreground event to count as use. */
+    static final long MIN_VISIBLE_MS = 1500L;
+
+    private static void confirm(Map<String, Long> lastFg, String pkg, long ts) {
+        Long prev = lastFg.get(pkg);
+        if (prev == null || ts > prev) lastFg.put(pkg, ts);
     }
 
     private static String defaultLauncher(Context c) {

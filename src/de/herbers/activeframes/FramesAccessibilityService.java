@@ -32,7 +32,28 @@ public class FramesAccessibilityService extends AccessibilityService {
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         CharSequence p = event.getPackageName();
         if (p == null) return;
-        String pkg = p.toString();
+        final String pkg = p.toString();
+        // DE: JEDES Fenster merken (auch Launcher/eigene/nicht startbare), und erst
+        // nach CONFIRM_MS entscheiden, ob die App wirklich im Vordergrund blieb.
+        // Kurze Aufblitzer (z.B. Clicks-Begleit-App beim USB-Neuverbinden) wurden
+        // sonst als "gerade geoeffnet" vorgemerkt, sprangen fuer zwei Minuten nach
+        // vorne und schoben die Kacheln hin und her.
+        // EN: Remember EVERY window (launcher/own/non-launchable too) and only after
+        // CONFIRM_MS decide whether the app really stayed in front. Short flashes
+        // (e.g. the Clicks companion app on USB reconnect) were otherwise marked as
+        // "just opened", jumped to the front for two minutes and shuffled the tiles.
+        lastWindowPkg = pkg;
+        if (pendingConfirm != null) handler.removeCallbacks(pendingConfirm);
+        pendingConfirm = () -> { if (pkg.equals(lastWindowPkg)) onAppStayed(pkg); };
+        handler.postDelayed(pendingConfirm, CONFIRM_MS);
+    }
+
+    private static final long CONFIRM_MS = 1000L;
+    private volatile String lastWindowPkg;
+    private Runnable pendingConfirm;
+
+    /** App ist nach CONFIRM_MS noch vorne / app is still in front after CONFIRM_MS. */
+    private void onAppStayed(String pkg) {
         if (pkg.equals(getPackageName())) return;
         // Den Start-Launcher NICHT als geoeffnete App behandeln: sonst wuerde
         // beim Zurueckkehren zum Startbildschirm der Launcher selbst als "zuletzt
@@ -75,9 +96,10 @@ public class FramesAccessibilityService extends AccessibilityService {
             handler.postDelayed(pendingReorder, 900);
         }
         if (pending != null) handler.removeCallbacks(pending);
-        // Kurz warten, bis die App wirklich gezeichnet hat, dann abfotografieren.
+        // Die App ist schon CONFIRM_MS sichtbar und gezeichnet -> gleich abfotografieren.
+        // The app has been visible and drawn for CONFIRM_MS -> capture right away.
         pending = () -> capture(pkg);
-        handler.postDelayed(pending, 650);
+        handler.post(pending);
     }
 
     private void capture(String pkg) {

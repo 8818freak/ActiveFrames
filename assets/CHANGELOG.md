@@ -5,6 +5,15 @@ eigenständige Nachbildung von BlackBerry OS10s „Active Frames": Kacheln der
 zuletzt benutzten Apps auf dem Startbildschirm, mit dem Inhalt der letzten
 Benachrichtigung und rotem Stern bei Neuem.
 
+## 0.33.3
+- Behoben: **Kacheln springen nicht mehr hin und her.** Manche Apps blitzen
+  ohne Zutun für Sekundenbruchteile im Vordergrund auf (z. B. die Begleit-App
+  einer Tastaturhülle bei jedem USB-Neuverbinden). Solche Aufblitzer galten als
+  „gerade geöffnet“, sprangen alle paar Minuten nach vorne und verschoben die
+  übrigen Kacheln. Eine App zählt jetzt erst als benutzt, wenn sie mindestens
+  etwa eine Sekunde (Bedienungshilfe) bzw. anderthalb Sekunden
+  (Nutzungsdaten) sichtbar war.
+
 ## 0.33.2
 - Behoben: **Ein Tipp auf eine Kachel öffnet das Programm wieder.** Seit einem
   Android-Update (neuere Android-Versionen sperren das Starten von Programmen
